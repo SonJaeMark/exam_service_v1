@@ -1,0 +1,382 @@
+{
+  "info": {
+    "_postman_id": "8f5f2cf8-0c2d-4bd7-b7ce-9d6e8e01f3a1",
+    "name": "Exam Service API",
+    "description": "Copy-ready API tests for the Exam Service. Set the accessToken collection variable to a valid Bearer JWT before running authenticated requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "PASTE_A_VALID_JWT_HERE",
+      "type": "string"
+    },
+    {
+      "key": "examId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "questionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "attemptId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentId",
+      "value": "stud_2026001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health"
+          ]
+        },
+        "description": "Verifies that the Exam Service is running."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Service is UP\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.eql(\"UP\");",
+              "    pm.expect(body.service).to.eql(\"Exam Service\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Exam",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Midterm Examination - Distributed Systems\",\n  \"description\": \"Covers microservices, API gateways, and consensus algorithms.\",\n  \"instruction\": \"some instruction\",\n  \"term\": 1,\n  \"year\": 2026,\n  \"duration\": 60,\n  \"passingScore\": 75,\n  \"item\": 100,\n  \"startTime\": \"{{examStartTime}}\",\n  \"endTime\": \"{{examEndTime}}\",\n  \"instructorId\": \"inst_1024\",\n  \"status\": \"PENDING\",\n  \"block\": [1, 2, 3, 4, 5, 6, 7],\n  \"yearLevel\": [3],\n  \"specificStudentId\": [424001234, 424001235]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/exam",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "exam"
+          ]
+        },
+        "description": "Creates an exam whose start and end times are set immediately before this request."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const now = Date.now();",
+              "pm.collectionVariables.set(\"examStartTime\", new Date(now - 5 * 60 * 1000).toISOString());",
+              "pm.collectionVariables.set(\"examEndTime\", new Date(now + 2 * 60 * 60 * 1000).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "pm.test(\"Exam response contains required fields\", function () {",
+              "    pm.expect(body).to.have.property(\"examId\");",
+              "    pm.expect(body).to.have.property(\"title\");",
+              "    pm.expect(body).to.have.property(\"createdAt\");",
+              "    pm.expect(body.status).to.eql(\"PENDING\");",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"examId\", body.examId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List Exams",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/exam",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "exam"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response is an exam array\", function () {",
+              "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Created exam is in the list\", function () {",
+              "    const examId = pm.collectionVariables.get(\"examId\");",
+              "    if (examId) {",
+              "        pm.expect(pm.response.json().some(exam => exam.examId === examId)).to.eql(true);",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add Question and Choices",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"questionText\": \"Which protocol is stateless?\",\n  \"questionType\": \"MULTIPLE_CHOICE\",\n  \"orderNumber\": 1,\n  \"choices\": [\n    {\n      \"choiceId\": \"chc_1102a\",\n      \"choiceText\": \"HTTP\",\n      \"isCorrect\": true\n    },\n    {\n      \"choiceId\": \"chc_1106a\",\n      \"choiceText\": \"FTP\",\n      \"isCorrect\": false\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/exam/{{examId}}/questions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "exam",
+            "{{examId}}",
+            "questions"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "pm.test(\"Question response contains required fields\", function () {",
+              "    pm.expect(body).to.have.property(\"questionId\");",
+              "    pm.expect(body.examId).to.eql(pm.collectionVariables.get(\"examId\"));",
+              "    pm.expect(body.orderNumber).to.eql(1);",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"questionId\", body.questionId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start Test Session",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"{{studentId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/exam/{{examId}}/sessions/start",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "exam",
+            "{{examId}}",
+            "sessions",
+            "start"
+          ]
+        },
+        "description": "The studentId must match the sub claim in the accessToken JWT."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "pm.test(\"Session response contains required fields\", function () {",
+              "    pm.expect(body).to.have.property(\"attemptId\");",
+              "    pm.expect(body.examId).to.eql(pm.collectionVariables.get(\"examId\"));",
+              "    pm.expect(body.status).to.eql(\"IN_PROGRESS\");",
+              "    pm.expect(body.timeRemaining).to.eql(3600);",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"attemptId\", body.attemptId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auto-Save Progress",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"timeRemaining\": 2940,\n  \"answers\": [\n    {\n      \"questionId\": \"{{questionId}}\",\n      \"selectedChoiceId\": \"chc_1102a\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/exam/sessions/{{attemptId}}/autosave",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "exam",
+            "sessions",
+            "{{attemptId}}",
+            "autosave"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "pm.test(\"Autosave response contains required fields\", function () {",
+              "    pm.expect(body).to.have.property(\"savedAt\");",
+              "    pm.expect(body.attemptId).to.eql(pm.collectionVariables.get(\"attemptId\"));",
+              "    pm.expect(body.status).to.eql(\"IN_PROGRESS\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
